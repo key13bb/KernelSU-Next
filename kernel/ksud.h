@@ -8,7 +8,7 @@
 void ksu_ksud_init();
 void ksu_ksud_exit();
 
-void on_post_fs_data(void);
+void ksu_on_post_fs_data(void);
 void on_module_mounted(void);
 void on_boot_completed(void);
 

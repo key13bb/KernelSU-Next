@@ -80,18 +80,22 @@ static struct work_struct __maybe_unused stop_input_hook_work;
 bool ksu_vfs_read_hook __read_mostly = true;
 bool ksu_input_hook __read_mostly = true;
 #endif
+#ifdef CONFIG_KSU_SUSFS_SUS_SU
+bool ksu_devpts_hook = false;
+bool susfs_is_sus_su_ready = false;
+#endif
 bool ksu_execveat_hook __read_mostly = true;
 
 u32 ksu_file_sid;
-void on_post_fs_data(void)
+void ksu_on_post_fs_data(void)
 {
 	static bool done = false;
 	if (done) {
-		pr_info("on_post_fs_data already done\n");
+		pr_info("ksu_on_post_fs_data already done\n");
 		return;
 	}
 	done = true;
-	pr_info("on_post_fs_data!\n");
+	pr_info("ksu_on_post_fs_data!\n");
 	ksu_load_allow_list();
 	ksu_observer_init();
 	// sanity check, this may influence the performance
@@ -135,7 +139,7 @@ void on_boot_completed(void)
 {
     ksu_boot_completed = true;
     pr_info("on_boot_completed!\n");
-    track_throne(true);
+    ksu_track_throne(true);
     ksu_avc_spoof_late_init();
 }
 
@@ -212,7 +216,7 @@ static int __maybe_unused count(struct user_arg_ptr argv, int max)
 
 static void on_post_fs_data_cbfun(struct callback_head *cb)
 {
-	on_post_fs_data();
+	ksu_on_post_fs_data();
 }
 
 static struct callback_head on_post_fs_data_cb = { .func =
@@ -260,7 +264,7 @@ static int ksu_handle_bprm_ksud(const char *filename, const char *argv1, const c
 		&& (!memcmp(filename, system_bin_init, sizeof(system_bin_init) - 1))) {
 		if (argv1 && !strcmp(argv1, "second_stage")) {
 			pr_info("%s: /system/bin/init second_stage executed\n", __func__);
-			apply_kernelsu_rules();
+			ksu_apply_kernelsu_rules();
 			setup_ksu_cred();
 			init_second_stage_executed = true;
 		}
@@ -271,7 +275,7 @@ static int ksu_handle_bprm_ksud(const char *filename, const char *argv1, const c
 		&& (!memcmp(filename, old_system_init, sizeof(old_system_init) - 1))) {
 		if (argv1 && !strcmp(argv1, "--second-stage")) {
 			pr_info("%s: /init --second-stage executed\n", __func__);
-			apply_kernelsu_rules();
+			ksu_apply_kernelsu_rules();
 			init_second_stage_executed = true;
 		}
 	}
@@ -297,7 +301,7 @@ static int ksu_handle_bprm_ksud(const char *filename, const char *argv1, const c
 		if (!strcmp(envp_n, "INIT_SECOND_STAGE=1")
 			|| !strcmp(envp_n, "INIT_SECOND_STAGE=true") ) {
 			pr_info("%s: /init +envp: INIT_SECOND_STAGE executed\n", __func__);
-			apply_kernelsu_rules();
+			ksu_apply_kernelsu_rules();
 			init_second_stage_executed = true;
 		}
 	}
@@ -432,7 +436,7 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
 		if (!init_second_stage_executed &&
 		    check_argv(*argv, 1, "second_stage", buf, sizeof(buf))) {
 			pr_info("/system/bin/init second_stage executed\n");
-			apply_kernelsu_rules();
+			ksu_apply_kernelsu_rules();
 			setup_ksu_cred();
 			init_second_stage_executed = true;
 		}
@@ -444,7 +448,7 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
 		    check_argv(*argv, 1, "--second-stage", buf, sizeof(buf))) {
 			/* This applies to versions between Android 6 ~ 7 */
 			pr_info("/init second_stage executed\n");
-			apply_kernelsu_rules();
+			ksu_apply_kernelsu_rules();
 			setup_ksu_cred();
 			init_second_stage_executed = true;
 		} else if (count(*argv, MAX_ARG_STRINGS) == 1 &&
@@ -475,8 +479,8 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
 					    (!strcmp(env_value, "1") ||
 					     !strcmp(env_value, "true"))) {
 						pr_info("/init second_stage executed\n");
-						apply_kernelsu_rules();
 						setup_ksu_cred();
+						ksu_apply_kernelsu_rules();
 						init_second_stage_executed = true;
 					}
 				}
@@ -801,16 +805,16 @@ static int input_handle_event_handler_pre(struct kprobe *p,
 	return ksu_handle_input_handle_event(type, code, value);
 }
 
-static struct kprobe execve_kp = {
+struct kprobe execve_kp = {
 	.symbol_name = SYS_EXECVE_SYMBOL,
 	.pre_handler = sys_execve_handler_pre,
 };
-static struct kprobe vfs_read_kp = {
+struct kprobe vfs_read_kp = {
 	.symbol_name = SYS_READ_SYMBOL,
 	.pre_handler = sys_read_handler_pre,
 };
 
-static struct kprobe input_event_kp = {
+struct kprobe input_event_kp = {
 	.symbol_name = "input_event",
 	.pre_handler = input_handle_event_handler_pre,
 };
@@ -897,6 +901,10 @@ static void stop_execve_hook()
 #else
 	pr_info("stop execve_hook\n");
 	ksu_execveat_hook = false;
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_SU
+	susfs_is_sus_su_ready = true;
+	pr_info("susfs: sus_su is ready\n");
 #endif
 }
 

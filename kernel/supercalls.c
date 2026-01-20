@@ -31,7 +31,7 @@
 // Permission check functions
 bool only_manager(void)
 {
-	return is_manager();
+	return ksu_is_manager();
 }
 
 bool only_root(void)
@@ -41,7 +41,7 @@ bool only_root(void)
 
 bool manager_or_root(void)
 {
-	return current_uid().val == 0 || is_manager();
+	return current_uid().val == 0 || ksu_is_manager();
 }
 
 bool always_allow(void)
@@ -51,7 +51,7 @@ bool always_allow(void)
 
 bool allowed_for_su(void)
 {
-	bool is_allowed = is_manager() || ksu_is_allow_uid_for_current(current_uid().val);
+	bool is_allowed = ksu_is_manager() || ksu_is_allow_uid_for_current(current_uid().val);
 	return is_allowed;
 }
 
@@ -81,7 +81,7 @@ static int do_get_info(void __user *arg)
 	cmd.flags |= 0x1;
 #endif
 
-	if (is_manager()) {
+	if (ksu_is_manager()) {
 		cmd.flags |= 0x2;
 	}
 	cmd.features = KSU_FEATURE_MAX;
@@ -108,7 +108,7 @@ static int do_report_event(void __user *arg)
 		if (!post_fs_data_lock) {
 			post_fs_data_lock = true;
 			pr_info("post-fs-data triggered\n");
-			on_post_fs_data();
+			ksu_on_post_fs_data();
 		}
 		break;
 	}
@@ -141,7 +141,7 @@ static int do_set_sepolicy(void __user *arg)
 		return -EFAULT;
 	}
 
-	return handle_sepolicy(cmd.cmd, (void __user *)cmd.arg);
+	return ksu_handle_sepolicy(cmd.cmd, (void __user *)cmd.arg);
 }
 
 static int do_check_safemode(void __user *arg)

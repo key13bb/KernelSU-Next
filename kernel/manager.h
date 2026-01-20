@@ -14,7 +14,7 @@ static inline bool ksu_is_manager_appid_valid()
 	return ksu_manager_appid != KSU_INVALID_APPID;
 }
 
-static inline bool is_manager()
+static inline bool ksu_is_manager()
 {
 	return unlikely(ksu_manager_appid == current_uid().val % PER_USER_RANGE);
 }

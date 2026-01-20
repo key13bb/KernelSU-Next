@@ -76,7 +76,7 @@ static void ksu_mark_running_process_locked()
 		const struct cred *cred = get_task_cred(t);
 		bool ksu_root_process =
 			uid == 0 && is_task_ksu_domain(cred);
-		bool is_zygote_process = is_zygote(cred);
+		bool is_zygote_process = ksu_is_zygote(cred);
 		bool is_shell = uid == 2000;
 		// before boot completed, we shall mark init for marking zygote
 		bool is_init = t->pid == 1;

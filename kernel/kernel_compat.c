@@ -20,6 +20,17 @@
 extern int install_session_keyring_to_cred(struct cred *, struct key *);
 struct key *init_session_keyring = NULL;
 
+#ifndef ksu_access_ok
+int ksu_access_ok(const void *addr, unsigned long size) {
+	#if LINUX_VERSION_CODE < KERNEL_VERSION(5,0,0)
+	    /* For kernels before 5.0.0, pass the type argument to access_ok. */
+	    return access_ok(VERIFY_READ, addr, size);
+	#else
+	    /* For kernels 5.0.0 and later, ignore the type argument. */
+	    return access_ok(addr, size);
+	#endif
+}
+#endif
 static int install_session_keyring(struct key *keyring)
 {
 	struct cred *new;

@@ -7,6 +7,7 @@
 #include <linux/fs.h>
 #include <linux/types.h>
 #include <linux/version.h>
+#include <linux/kprobes.h>
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #include <linux/pgtable.h>
 #endif
@@ -257,3 +258,31 @@ void ksu_sucompat_exit()
 {
 	ksu_unregister_feature_handler(KSU_FEATURE_SU_COMPAT);
 }
+
+#ifdef CONFIG_KSU_KPROBES_HOOK
+extern struct kprobe execve_kp;
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_SU
+extern bool ksu_devpts_hook;
+
+void ksu_susfs_disable_sus_su(void) {
+	#ifdef CONFIG_KSU_KPROBES_HOOK
+	enable_kprobe(&execve_kp);
+	//enable_kprobe(&newfstatat_kp);
+	//enable_kprobe(&faccessat_kp);
+	//enable_kprobe(&pts_unix98_lookup_kp);
+	#endif
+	ksu_devpts_hook = false;
+}
+
+void ksu_susfs_enable_sus_su(void) {
+	#ifdef CONFIG_KSU_KPROBES_HOOK
+	disable_kprobe(&execve_kp);
+	//disable_kprobe(&newfstatat_kp);
+	//disable_kprobe(&faccessat_kp);
+	//disable_kprobe(&pts_unix98_lookup_kp);
+#endif
+	ksu_devpts_hook = true;
+}
+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_SU
+

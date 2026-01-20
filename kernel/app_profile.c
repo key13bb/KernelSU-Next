@@ -319,7 +319,7 @@ void escape_with_root_profile(void)
 
 	disable_seccomp();
 
-	setup_selinux(profile->selinux_domain);
+	ksu_setup_selinux(profile->selinux_domain);
 
 #ifdef KSU_KPROBES_HOOK
 	struct task_struct *p = current;
@@ -333,5 +333,5 @@ void escape_with_root_profile(void)
 }
 
 void escape_to_root_for_init(void) {
-	setup_selinux(KERNEL_SU_CONTEXT);
+	ksu_setup_selinux(KERNEL_SU_CONTEXT);
 }
